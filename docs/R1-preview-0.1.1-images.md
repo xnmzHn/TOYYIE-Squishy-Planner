@@ -1,0 +1,7 @@
+# R1 Preview 0.1.1 — responsive hero image integration
+
+The supplied six WebP files have been integrated locally in both the read-only preview build and the clean future-production candidate. Desktop 1200×600, tablet 800×800, mobile 900×450, for each of product branding and packaging branding. Native picture sources: mobile <=700px; tablet <=1000px or portrait <=1100px; otherwise desktop. Images retain intrinsic aspect ratio. Previous hero placeholders and packaging diagram CSS are replaced, not layered over. Illustrations are identified as concepts, not verified customer cases. Original header logo asset restored in preview. CSS URL versioned for cache.
+
+Offline Chromium: ten viewports 1920×1080, 1440×900, 1024×768, 1024×1366, 834×1194, 768×1024, 700×900, 430×932, 390×844, 320×700. Correct responsive asset selected in both cards, undistorted aspect ratio, header logo present, zero horizontal overflow, S1–S3 and locally blocked submission passed, zero POST and page errors. Six mocked access tests and PHP lint passed. Live WordPress acceptance still pending.
+
+Preview ZIP: TOYYIE-R1-Preview-0.1.1.zip SHA256 c9ff06270d9051af21d2d6afed52eeadf2d39201684511f3e4f8eeba93e09809. Source handoff: TOYYIE-R1-clean-source-handoff-0.1.1.zip SHA256 3efb9c0979bedaac26902af9172e9b31d063115b7d59c19b95a963ce16d4ef36. Full local files and binary assets are not synced to this partial GitHub branch. Do not install from this branch. No changes to production 2.6.5.
