@@ -1,21 +1,39 @@
-# Single source of truth — required before continuing R1/R2/R3/R4
+# Single source of truth — full-version, dual-shortcode upgrade architecture
 
-## Decision
-All actual product development must happen in one canonical production plugin source tree: `toyyie-squishy-planner-next/`, based on the supplied 2.6.6 candidate UI and preserving the installed 2.6.5 plugin identity, shortcode, inquiry/CPT/download/email behavior and stored data. The standalone `toyyie-sqpn-r1-preview` package is a generated test harness only, never a second development codebase.
+## Approved user decision (2026-12-08)
+Develop the complete upgraded version directly in the existing TOYYIE plugin package. Install it as an in-place upgrade using the same plugin folder/slug, but expose a second stable shortcode for the new full version. The existing production shortcode keeps the 2.6.5 behavior unchanged. The user will switch Elementor from the old shortcode to the new shortcode only after acceptance. This is the approved architecture; do not continue the separate Preview-plugin-as-product architecture.
 
-## Source comparison verified from supplied ZIPs
-- 2.6.5 and 2.6.6 share the same plugin slug/folder, production shortcode, CPT, submission action, email queue and download action.
-- Main plugin PHP and data-class PHP differ only in version constants (2.6.5 -> 2.6.6); catalog JS is byte-identical.
-- Actual front-end differences are primarily the catalog template and catalog CSS, plus readme/install notes and a 2.6.6 QA report.
-- The clean R1 source handoff is currently based on the 2.6.6 candidate and already contains the R1 hero facts helper, revised production catalog template, CSS cleanup and six WebP assets. This is the integration candidate, not the separate Preview plugin.
+## Shortcode contract
+- Legacy: [toyyie_squishy_planner] — preserve the existing production renderer and business behavior for rollback. Do not silently redirect it to the new renderer.
+- New full version: [toyyie_squishy_planner_next] — renders the complete upgraded R1–R4 experience, not a stripped-down preview. It includes the real S1/S2/S3/S4 workflow, production pricing, country/shipping/timeline, three branding paths, file upload, inquiry persistence, backend compatibility, notification/email and attachment handling.
+- Test mode: the new shortcode supports a safe test mode (e.g. [toyyie_squishy_planner_next mode="test"]) for the hidden acceptance page. It uses the same UI and validation/business rules but stores test submissions separately, marks them TEST, disables external customer emails, and never pollutes production inquiry records or sales automation. Do not send tests through the real customer inquiry pipeline.
+- Production mode: after all acceptance, changing the Elementor shortcode to [toyyie_squishy_planner_next] (without mode=test) routes submissions into the existing production inquiry pipeline and existing backend data format. This shortcode change is the final page cutover; no manual code merge or copy is allowed.
+- Keep the legacy shortcode available as rollback until the user explicitly approves retirement. Both renderers may coexist in the same updated plugin.
 
-## Required build architecture
-1. Canonical production source owns the only template, CSS, JS, price/timeline logic and all future feature implementation.
-2. Build the Preview package from the canonical source on every change. Reuse/copy the exact same template/assets and business calculations; only substitute a read-only data adapter, administrator-only access gate and no-submit/no-email/no-upload behavior.
-3. Never edit Preview-only copies manually. If generated Preview differs from canonical source outside the approved adapter/guard, fail the build and reconcile before delivery.
-4. R1–R4 commits modify canonical source first; Preview ZIP is a generated artifact from that commit. Final production ZIP is built from the same canonical source, not manually merged from Preview.
-5. Preserve the production plugin folder/slug, shortcode, CPT, actions, existing option names, inquiry records and attachment access. No database migration or production write without explicit audit and tests.
-6. Each batch includes canonical source changes, automated checks, generated Preview, test report and commit SHA. Production deploy remains separate and requires user approval.
+## Upgrade/install safety
+- The package is an in-place update of the existing plugin identity/slug, not a second plugin installation with a new slug. WordPress plugin update must not create a duplicate plugin entry.
+- Before installing the upgraded plugin, take backups and run static/source regression tests. The updated plugin's global hooks must be reviewed because they load even when the legacy shortcode renders. Preserve current 2.6.5 hooks and routes or provide backward-compatible wrappers.
+- Keep existing options, SKU/product data, historical inquiry records, CPTs, submission action compatibility, email queue, attachment/download permissions and Elementor page URL unchanged.
+- Test mode must be explicitly gated server-side; never trust a user-supplied mode=test attribute alone as authorization. Only administrators/authorized testers may view and submit test mode. Test attachments go to isolated storage and test notifications are suppressed or delivered only to a configured test recipient.
+- New full-version shortcode must be implemented in the same plugin source tree as the legacy renderer. No independent Preview codebase and no separate copy of templates/business logic.
 
-## Stop condition
-Do not continue adding functionality to the standalone Preview package. Before the next feature change, reconcile the local clean-source handoff into the canonical branch and prove that the Preview build is generated from it. This eliminates end-of-project manual merging and keeps a single source of truth.
+## Single source of truth and build
+- One canonical production plugin source tree. All R1–R4 features are implemented there.
+- Generate the test package from that same source by activating test-mode adapters/guards; never manually maintain a second copy.
+- Each batch includes source changes, tests, a test-mode build and commit SHA. Production package is built from the same commit.
+- Preserve plugin slug/folder and plugin identity. The new shortcode is additive; old shortcode remains intact.
+- No production deploy or Elementor shortcode switch until user acceptance and explicit approval.
+
+## Acceptance / cutover sequence
+1. Import the clean R1 candidate into the canonical source and complete R1.
+2. Implement R2–R4 completely in the same source tree.
+3. Install the in-place upgraded plugin package after backup. The existing page continues to use the legacy shortcode and must pass regression tests.
+4. Create a hidden/noindex acceptance page using [toyyie_squishy_planner_next mode="test"]; test all UI, uploads, S4, persistence in TEST storage, notifications, historical inquiry visibility and devices.
+5. On acceptance, user changes only the Elementor shortcode to [toyyie_squishy_planner_next]. Verify a production test inquiry with an explicitly approved test recipient or controlled protocol, and confirm it appears in the existing backend.
+6. Retain [toyyie_squishy_planner] for rollback. If the new version fails, restore the old shortcode; do not delete legacy code immediately.
+
+## Stop conditions
+- Do not continue developing the old standalone toyyie-sqpn-r1-preview plugin as a product or add new features to its copied template.
+- Do not rename the production plugin slug or replace the existing shortcode implementation.
+- Do not perform the final shortcode switch before all R1–R4 and regression tests pass.
+- Do not claim that “only shortcode switch” means no installation risk: the in-place plugin upgrade itself must be regression-tested because PHP hooks execute globally.
