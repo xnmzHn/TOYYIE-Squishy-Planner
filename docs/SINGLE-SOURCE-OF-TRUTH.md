@@ -1,39 +1,31 @@
-# Single source of truth — full-version, dual-shortcode upgrade architecture
+# TOYYIE Squishy Planner Next — independent plugin architecture
 
-## Approved user decision (2026-12-08)
-Develop the complete upgraded version directly in the existing TOYYIE plugin package. Install it as an in-place upgrade using the same plugin folder/slug, but expose a second stable shortcode for the new full version. The existing production shortcode keeps the 2.6.5 behavior unchanged. The user will switch Elementor from the old shortcode to the new shortcode only after acceptance. This is the approved architecture; do not continue the separate Preview-plugin-as-product architecture.
+## User-approved decision (2026-12-08)
+The upgraded product is a NEW, SEPARATE WordPress plugin. It has its own plugin name, installation directory/slug, PHP namespace/class prefixes, shortcode, assets, settings namespace and release version. The old production plugin remains installed and active beside it. WordPress Admin will show two plugin entries.
 
-## Shortcode contract
-- Legacy: [toyyie_squishy_planner] — preserve the existing production renderer and business behavior for rollback. Do not silently redirect it to the new renderer.
-- New full version: [toyyie_squishy_planner_next] — renders the complete upgraded R1–R4 experience, not a stripped-down preview. It includes the real S1/S2/S3/S4 workflow, production pricing, country/shipping/timeline, three branding paths, file upload, inquiry persistence, backend compatibility, notification/email and attachment handling.
-- Test mode: the new shortcode supports a safe test mode (e.g. [toyyie_squishy_planner_next mode="test"]) for the hidden acceptance page. It uses the same UI and validation/business rules but stores test submissions separately, marks them TEST, disables external customer emails, and never pollutes production inquiry records or sales automation. Do not send tests through the real customer inquiry pipeline.
-- Production mode: after all acceptance, changing the Elementor shortcode to [toyyie_squishy_planner_next] (without mode=test) routes submissions into the existing production inquiry pipeline and existing backend data format. This shortcode change is the final page cutover; no manual code merge or copy is allowed.
-- Keep the legacy shortcode available as rollback until the user explicitly approves retirement. Both renderers may coexist in the same updated plugin.
+## Plugin identities
+- Legacy plugin: existing TOYYIE Squishy Planner 2.6.5, existing installation directory/slug and existing shortcode [toyyie_squishy_planner]. Do not modify or deactivate it during development or acceptance.
+- New plugin: display name TOYYIE Squishy Planner Next; directory/slug toyyie-squishy-planner-next; new shortcode [toyyie_squishy_planner_next]. Use unique PHP classes/constants/hooks/action names/REST routes/nonces/CSS/JS namespaces/database option names to avoid collisions.
+- The previous `toyyie-sqpn-r1-preview` package is a temporary read-only test harness, not the final new plugin identity. The final Next plugin is developed as a full independent plugin, not a stripped-down Preview.
 
-## Upgrade/install safety
-- The package is an in-place update of the existing plugin identity/slug, not a second plugin installation with a new slug. WordPress plugin update must not create a duplicate plugin entry.
-- Before installing the upgraded plugin, take backups and run static/source regression tests. The updated plugin's global hooks must be reviewed because they load even when the legacy shortcode renders. Preserve current 2.6.5 hooks and routes or provide backward-compatible wrappers.
-- Keep existing options, SKU/product data, historical inquiry records, CPTs, submission action compatibility, email queue, attachment/download permissions and Elementor page URL unchanged.
-- Test mode must be explicitly gated server-side; never trust a user-supplied mode=test attribute alone as authorization. Only administrators/authorized testers may view and submit test mode. Test attachments go to isolated storage and test notifications are suppressed or delivered only to a configured test recipient.
-- New full-version shortcode must be implemented in the same plugin source tree as the legacy renderer. No independent Preview codebase and no separate copy of templates/business logic.
+## Data and inquiry compatibility
+- Initially, the Next plugin may read the legacy plugin's existing product, pricing, workflow, packaging and shipping configuration through a strictly read-only adapter. It must not call legacy migration/seed/default-writing functions or change legacy options.
+- During R1–R4, establish a documented ownership/migration plan for Next's own settings. Do not assume read-only legacy options will remain the permanent source of truth without a decision.
+- Preserve access to historical legacy inquiries and attachments. Do not rewrite or migrate historical records without explicit approval.
+- New plugin inquiry storage must not collide with the legacy plugin's hooks or CPT registration. Choose one of: (a) distinct Next inquiry storage with a unified/admin-compatible view, or (b) a carefully audited compatibility adapter that writes the existing record schema while avoiding duplicate post-type/action registration. Decide and document before implementing R2. Do not silently create duplicate CPT registrations or duplicate customer emails.
+- Test inquiries and attachments must be isolated and marked TEST; test mode must be server-side authorized. Never send test emails to real customers or pollute live customer records/automation.
+- New plugin must implement full production S1–S4, upload, inquiry persistence, backend visibility, notifications and attachment access before cutover. Do not call a read-only test harness a completed plugin.
 
-## Single source of truth and build
-- One canonical production plugin source tree. All R1–R4 features are implemented there.
-- Generate the test package from that same source by activating test-mode adapters/guards; never manually maintain a second copy.
-- Each batch includes source changes, tests, a test-mode build and commit SHA. Production package is built from the same commit.
-- Preserve plugin slug/folder and plugin identity. The new shortcode is additive; old shortcode remains intact.
-- No production deploy or Elementor shortcode switch until user acceptance and explicit approval.
-
-## Acceptance / cutover sequence
-1. Import the clean R1 candidate into the canonical source and complete R1.
-2. Implement R2–R4 completely in the same source tree.
-3. Install the in-place upgraded plugin package after backup. The existing page continues to use the legacy shortcode and must pass regression tests.
-4. Create a hidden/noindex acceptance page using [toyyie_squishy_planner_next mode="test"]; test all UI, uploads, S4, persistence in TEST storage, notifications, historical inquiry visibility and devices.
-5. On acceptance, user changes only the Elementor shortcode to [toyyie_squishy_planner_next]. Verify a production test inquiry with an explicitly approved test recipient or controlled protocol, and confirm it appears in the existing backend.
-6. Retain [toyyie_squishy_planner] for rollback. If the new version fails, restore the old shortcode; do not delete legacy code immediately.
+## Development and cutover
+- All R1–R4 development happens in the new plugin's single source tree `toyyie-squishy-planner-next/`. No end-of-project manual merging from the old plugin or temporary Preview plugin.
+- The old plugin remains unchanged, active and usable as rollback. Both plugins can be active simultaneously and both shortcodes can render on separate pages.
+- The new plugin may reuse audited business rules and UI from the old source, but must namespace its runtime hooks and data access to avoid collisions. It may read legacy settings without taking ownership of them until a migration plan is approved.
+- Install the new plugin as a second plugin entry; do not overwrite, rename or replace the old plugin folder.
+- Create a hidden/noindex acceptance page with [toyyie_squishy_planner_next] in authorized TEST mode; test full workflow, real device rendering, attachments, storage and notifications in isolation.
+- After R1–R4 and regression tests pass, user changes only Elementor's shortcode on the live page from [toyyie_squishy_planner] to [toyyie_squishy_planner_next]. Keep the old plugin active during the rollback window. No automatic switch or production action without user approval.
 
 ## Stop conditions
-- Do not continue developing the old standalone toyyie-sqpn-r1-preview plugin as a product or add new features to its copied template.
-- Do not rename the production plugin slug or replace the existing shortcode implementation.
-- Do not perform the final shortcode switch before all R1–R4 and regression tests pass.
-- Do not claim that “only shortcode switch” means no installation risk: the in-place plugin upgrade itself must be regression-tested because PHP hooks execute globally.
+- Do not continue adding features to the temporary `toyyie-sqpn-r1-preview` codebase.
+- Do not change or overwrite the legacy plugin's folder, shortcode, options, inquiries or assets.
+- Do not install Next as an update to the old plugin; it must appear as a second plugin in WordPress Admin.
+- Do not implement R2 inquiry storage until the compatibility/storage decision above is documented and tested.
