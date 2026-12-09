@@ -263,6 +263,43 @@ def transform_main(text: str) -> str:
         "$folder = self::TEST_MODE ? 'toyyie-squishy-planner-nextgen-test-inquiries' : 'toyyie-squishy-planner-nextgen-inquiries';\n        $directory = trailingslashit( $uploads['basedir'] ) . $folder . '/' . gmdate( 'Y/m' );", "test safeupload dir")
     text = need(text, "if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( 'Not allowed.', 403 ); }",
         "if ( ! $post_id || self::active_cpt() !== get_post_type( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { wp_die( 'Not allowed.', 403 ); }", "download CPT authorization")
+    safe_helper = r'''    private static function safe_upload_path( $file_path ) {
+        if ( ! is_string( $file_path ) || '' === $file_path ) { return false; }
+        $uploads = wp_upload_dir();
+        $folder = self::TEST_MODE ? 'toyyie-squishy-planner-nextgen-test-inquiries' : 'toyyie-squishy-planner-nextgen-inquiries';
+        $root = realpath( trailingslashit( $uploads['basedir'] ) . $folder );
+        $path = realpath( $file_path );
+        if ( false === $root || false === $path || ! is_file( $path ) || ! is_readable( $path ) ) { return false; }
+        return 0 === strpos( wp_normalize_path( $path ), trailingslashit( wp_normalize_path( $root ) ) ) ? $path : false;
+    }
+
+'''
+    download_marker = "    public static function download_file() {"
+    text = need(text, download_marker, safe_helper + download_marker, "safe download helper")
+    old_download = """        $files = get_post_meta( $post_id, '_toyyie_sqpn_next_files', true );
+        if ( empty( $files[ $field ]['path'] ) || ! is_readable( $files[ $field ]['path'] ) ) { wp_die( 'File not found.', 404 ); }
+        $file = $files[ $field ];
+        nocache_headers();
+        header( 'Content-Type: application/octet-stream' );
+        header( 'Content-Disposition: attachment; filename="' . rawurlencode( $file['original_name'] ) . '"' );
+        header( 'Content-Length: ' . filesize( $file['path'] ) );
+        readfile( $file['path'] ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_readfile
+        exit;"""
+    new_download = """        $files = get_post_meta( $post_id, '_toyyie_sqpn_next_files', true );
+        $file = is_array( $files ) ? ( $files[ $field ] ?? null ) : null;
+        $path = is_array( $file ) ? self::safe_upload_path( $file['path'] ?? '' ) : false;
+        if ( ! $path || empty( $file['original_name'] ) ) { wp_die( 'File not found.', '', array( 'response' => 404 ) ); }
+        $filename = sanitize_file_name( $file['original_name'] );
+        if ( '' === $filename ) { $filename = 'download'; }
+        nocache_headers();
+        header( 'X-Content-Type-Options: nosniff' );
+        header( 'Content-Type: application/octet-stream' );
+        header( "Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode( $filename ) );
+        header( 'Content-Length: ' . filesize( $path ) );
+        readfile( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_read_readfile
+        exit;"""
+    text = need(text, old_download, new_download, "safe attachment download")
+
     return text
 
 def transform_data(text: str) -> str:
