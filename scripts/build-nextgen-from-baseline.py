@@ -309,6 +309,15 @@ def build(source_zip: Path, output_dir: Path) -> Path:
                 target.write_bytes(raw)
 
     # The legacy source file name was transformed with the NextGen prefix in its path.
+    # Rename source files whose require paths were namespace-prefixed in the text pass.
+    for old_name, new_name in (
+        ("class-toyyie-sqpn-hero-facts.php", "class-toyyie-sqpn-nextgen-hero-facts.php"),
+        ("class-toyyie-sqpn-legacy-inquiries.php", "class-toyyie-sqpn-nextgen-legacy-inquiries.php"),
+    ):
+        old_path = root / "includes" / old_name
+        new_path = root / "includes" / new_name
+        if old_path.exists(): old_path.rename(new_path)
+
     (root / "includes/class-toyyie-sqpn-nextgen-migration.php").write_text(migration_php(), encoding="utf-8")
     (root / "includes/class-toyyie-sqpn-nextgen-legacy-history.php").write_text(legacy_history_php(), encoding="utf-8")
 
