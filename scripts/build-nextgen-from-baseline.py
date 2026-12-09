@@ -417,7 +417,7 @@ def build(source_zip: Path, output_dir: Path) -> Path:
         old_path = root / "includes" / old_name
         new_path = root / "includes" / new_name
         if old_path.exists(): old_path.rename(new_path)
-    unused_legacy_migrator = root / "includes/class-toyyie-sqpn-nextgen-legacy-inquiries.php"
+    unused_legacy_migrator = root / "includes/class-toyyie-sqpn-legacy-inquiries.php"
     if unused_legacy_migrator.exists(): unused_legacy_migrator.unlink()
 
     (root / "includes/class-toyyie-sqpn-nextgen-migration.php").write_text(migration_php(), encoding="utf-8")
