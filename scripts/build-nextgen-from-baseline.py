@@ -209,8 +209,19 @@ def transform_main(text: str) -> str:
     text = need(text, url_line, url_line + "\nif ( ! defined( 'TOYYIE_SQPN_NEXTGEN_TEST_MODE' ) ) { define( 'TOYYIE_SQPN_NEXTGEN_TEST_MODE', true ); }", "test-mode constant")
     data_req = "require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-squishy-planner-data-next.php';"
     text = need(text, data_req, "require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-migration.php';\nToyyie_SQPN_NextGen_Migration::maybe_migrate();\n" + data_req, "migration include")
-    legacy_init = "Toyyie_SQPN_NextGen_Legacy_Inquiries::init();"
-    text = need(text, legacy_init, legacy_init + "\nrequire_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-history.php';\nToyyie_SQPN_NextGen_Legacy_History::init();", "history include")
+    data_init = "Toyyie_Squishy_Planner_NextGen_Data::init();"
+    text = need(text, data_init, data_init + "\\nrequire_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-history.php';\\nToyyie_SQPN_NextGen_Legacy_History::init();", "history include")
+    text = text.replace("require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-inquiries.php';\\nToyyie_SQPN_NextGen_Legacy_Inquiries::init();\\n", "")
+    text = text.replace("        if ( Toyyie_SQPN_NextGen_Legacy_Inquiries::is_migrated( $post->ID ) ) { Toyyie_SQPN_NextGen_Legacy_Inquiries::render( $post ); return; }\\n", "")
+    old_legacy_column = """        if ( Toyyie_SQPN_NextGen_Legacy_Inquiries::is_migrated( $post_id ) ) {
+            if ( 'toyyie_sqpn_next_email' === $column ) { echo esc_html( Toyyie_SQPN_NextGen_Legacy_Inquiries::value( $post_id, 'contact_email' ) ); }
+            if ( 'toyyie_sqpn_next_skus' === $column ) { echo esc_html( count( (array) Toyyie_SQPN_NextGen_Legacy_Inquiries::value( $post_id, 'selected_products' ) ) . ' 款（历史）' ); }
+            if ( 'toyyie_sqpn_next_total' === $column ) { $qty = Toyyie_SQPN_NextGen_Legacy_Inquiries::value( $post_id, 'planner_quantity' ); echo esc_html( '' === $qty ? '—' : $qty . ' pcs（旧版交期数量）' ); }
+            if ( 'toyyie_sqpn_next_destination' === $column ) { echo esc_html( Toyyie_SQPN_NextGen_Legacy_Inquiries::value( $post_id, 'country' ) ); }
+            return;
+        }
+"""
+    text = need(text, old_legacy_column, "", "remove duplicate legacy inquiry migration branch")
     text = need(text, "    const ACTION = 'toyyie_sqpn_next_submit_quote';",
                 "    const ACTION = 'toyyie_sqpn_next_submit_quote';\n    const TEST_CPT = 'toyyie_sqpn_next_test_inq';\n    const TEST_MODE = true;", "test CPT constants")
     text = need(text, "    private static $instance_count = 0;",
@@ -402,11 +413,12 @@ def build(source_zip: Path, output_dir: Path) -> Path:
     # Rename source files whose require paths were namespace-prefixed in the text pass.
     for old_name, new_name in (
         ("class-toyyie-sqpn-hero-facts.php", "class-toyyie-sqpn-nextgen-hero-facts.php"),
-        ("class-toyyie-sqpn-legacy-inquiries.php", "class-toyyie-sqpn-nextgen-legacy-inquiries.php"),
     ):
         old_path = root / "includes" / old_name
         new_path = root / "includes" / new_name
         if old_path.exists(): old_path.rename(new_path)
+    unused_legacy_migrator = root / "includes/class-toyyie-sqpn-nextgen-legacy-inquiries.php"
+    if unused_legacy_migrator.exists(): unused_legacy_migrator.unlink()
 
     (root / "includes/class-toyyie-sqpn-nextgen-migration.php").write_text(migration_php(), encoding="utf-8")
     (root / "includes/class-toyyie-sqpn-nextgen-legacy-history.php").write_text(legacy_history_php(), encoding="utf-8")
