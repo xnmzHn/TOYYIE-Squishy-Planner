@@ -24,7 +24,7 @@ def migration_php() -> str:
     return r'''<?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** One-time copy of legacy settings. Reads old options directly; never calls legacy classes. */
+/** One-time, validated copy of legacy settings. Never calls legacy classes or writes legacy options. */
 final class Toyyie_SQPN_NextGen_Migration {
     const STATE_OPTION = 'toyyie_sqpn_next_migration_state';
     private static $map = array(
@@ -37,14 +37,35 @@ final class Toyyie_SQPN_NextGen_Migration {
         'toyyie_sqpn_production_tiers_version' => 'toyyie_sqpn_next_production_tiers_version',
         'toyyie_sqpn_packaging_timeline_version' => 'toyyie_sqpn_next_packaging_timeline_version',
     );
+    private static $required = array(
+        'toyyie_sqpn_products', 'toyyie_sqpn_workflows', 'toyyie_sqpn_packaging', 'toyyie_sqpn_logistics',
+    );
 
     public static function maybe_migrate() {
+        add_action( 'admin_notices', array( __CLASS__, 'admin_notice' ) );
         $state = get_option( self::STATE_OPTION, array() );
-        if ( is_array( $state ) && 'complete' === ( $state['status'] ?? '' ) ) { return $state; }
-        $copied = array(); $missing = array(); $conflicts = array();
+        if ( is_array( $state ) && in_array( $state['status'] ?? '', array( 'complete', 'no_legacy_source' ), true ) ) { return $state; }
+
+        $copied = array(); $missing = array(); $missing_required = array(); $invalid = array(); $conflicts = array();
+        $source_count = 0;
         foreach ( self::$map as $source_key => $target_key ) {
             $source = get_option( $source_key, null );
-            if ( null === $source ) { $missing[] = $source_key; continue; }
+            if ( null === $source ) {
+                $missing[] = $source_key;
+                if ( in_array( $source_key, self::$required, true ) ) { $missing_required[] = $source_key; }
+                continue;
+            }
+            $source_count++;
+            $expects_array = in_array( $source_key, array(
+                'toyyie_sqpn_products', 'toyyie_sqpn_workflows', 'toyyie_sqpn_packaging',
+                'toyyie_sqpn_logistics', 'toyyie_sqpn_home_images',
+            ), true );
+            if ( ( $expects_array && ! is_array( $source ) ) || ( ! $expects_array && ! is_scalar( $source ) ) ||
+                ( 'toyyie_sqpn_products' === $source_key && empty( $source ) ) ) {
+                $invalid[] = $source_key;
+                continue;
+            }
+
             $target = get_option( $target_key, null );
             if ( null === $target ) {
                 add_option( $target_key, $source, '', 'no' );
@@ -64,14 +85,36 @@ final class Toyyie_SQPN_NextGen_Migration {
                 'items' => is_array( $target ) ? count( $target ) : 1,
             );
         }
+
+        if ( $source_count === 0 ) {
+            $status = 'no_legacy_source';
+        } elseif ( ! empty( $conflicts ) ) {
+            $status = 'conflict';
+        } elseif ( ! empty( $invalid ) ) {
+            $status = 'invalid';
+        } elseif ( ! empty( $missing_required ) ) {
+            $status = 'incomplete';
+        } else {
+            $status = 'complete';
+        }
+
         $result = array(
-            'status' => empty( $conflicts ) ? 'complete' : 'conflict',
-            'source_plugin_version' => class_exists( 'Toyyie_Squishy_Planner_Next' ) ? 'legacy-plugin-active' : 'legacy-options',
-            'copied' => $copied, 'missing' => $missing, 'conflicts' => $conflicts,
-            'completed_at' => current_time( 'mysql', true ), 'schema' => 1,
+            'status' => $status,
+            'source_plugin' => class_exists( 'Toyyie_Squishy_Planner_Next' ) ? 'legacy-plugin-active' : 'legacy-options',
+            'copied' => $copied, 'missing' => $missing, 'invalid' => $invalid,
+            'missing_required' => $missing_required, 'conflicts' => $conflicts,
+            'source_count' => $source_count, 'updated_at' => current_time( 'mysql', true ), 'schema' => 1,
         );
         update_option( self::STATE_OPTION, $result, false );
         return $result;
+    }
+
+    public static function admin_notice() {
+        if ( ! is_admin() || ! current_user_can( 'manage_options' ) ) { return; }
+        $state = get_option( self::STATE_OPTION, array() );
+        if ( ! is_array( $state ) || in_array( $state['status'] ?? '', array( 'complete', 'no_legacy_source' ), true ) ) { return; }
+        echo '<div class="notice notice-error"><p><strong>TOYYIE Squishy Planner Next:</strong> settings migration is not complete (' .
+            esc_html( $state['status'] ) . '). The new planner will not seed replacement defaults. Check that the legacy products, workflows, packaging and logistics settings exist and resolve any migration conflict before testing.</p></div>';
     }
 }
 '''
