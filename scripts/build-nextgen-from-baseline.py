@@ -158,6 +158,7 @@ final class Toyyie_SQPN_NextGen_Legacy_History {
 def transform_main(text: str) -> str:
     text = need(text, "Plugin Name: TOYYIE Squishy Planner", "Plugin Name: TOYYIE Squishy Planner Next", "plugin name")
     text = need(text, "Version: 2.6.6", f"Version: {VERSION}", "plugin version")
+    text = need(text, "    const VERSION = '2.6.6';", f"    const VERSION = '{VERSION}';", "runtime plugin version")
     text = need(text, "Description: TOYYIE ready-mold squishy catalog, surface logo printing order planner and SKU management tools.",
                 "Description: Independent TOYYIE Squishy Planner replacement with R1 responsive hero, dynamic starting prices and delivery estimates.", "description")
     url_line = "if ( ! defined( 'TOYYIE_SQPN_NEXTGEN_URL' ) ) { define( 'TOYYIE_SQPN_NEXTGEN_URL', plugin_dir_url( __FILE__ ) ); }"
