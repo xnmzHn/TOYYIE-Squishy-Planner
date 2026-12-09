@@ -211,7 +211,8 @@ def transform_main(text: str) -> str:
     text = need(text, data_req, "require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-migration.php';\nToyyie_SQPN_NextGen_Migration::maybe_migrate();\n" + data_req, "migration include")
     data_init = "Toyyie_Squishy_Planner_NextGen_Data::init();"
     text = need(text, data_init, data_init + "\\nrequire_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-history.php';\\nToyyie_SQPN_NextGen_Legacy_History::init();", "history include")
-    text = text.replace("require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-inquiries.php';\\nToyyie_SQPN_NextGen_Legacy_Inquiries::init();\\n", "")
+    text = text.replace("require_once plugin_dir_path( __FILE__ ) . 'includes/class-toyyie-sqpn-nextgen-legacy-inquiries.php';\\n", "")
+    text = text.replace("Toyyie_SQPN_NextGen_Legacy_Inquiries::init();\\n", "")
     text = text.replace("        if ( Toyyie_SQPN_NextGen_Legacy_Inquiries::is_migrated( $post->ID ) ) { Toyyie_SQPN_NextGen_Legacy_Inquiries::render( $post ); return; }\\n", "")
     old_legacy_column = """        if ( Toyyie_SQPN_NextGen_Legacy_Inquiries::is_migrated( $post_id ) ) {
             if ( 'toyyie_sqpn_next_email' === $column ) { echo esc_html( Toyyie_SQPN_NextGen_Legacy_Inquiries::value( $post_id, 'contact_email' ) ); }
