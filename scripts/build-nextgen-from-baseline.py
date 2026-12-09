@@ -200,6 +200,7 @@ final class Toyyie_SQPN_NextGen_Legacy_History {
 
 def transform_main(text: str) -> str:
     text = need(text, "Plugin Name: TOYYIE Squishy Planner", "Plugin Name: TOYYIE Squishy Planner Next", "plugin name")
+    text = need(text, "$instance = 'toyyie-squishy-planner-' . self::$instance_count;", "$instance = 'toyyie-squishy-planner-nextgen-' . self::$instance_count;", "unique root id")
     text = need(text, "Version: 2.6.6", f"Version: {VERSION}", "plugin version")
     text = need(text, "    const VERSION = '2.6.6';", f"    const VERSION = '{VERSION}';", "runtime plugin version")
     text = need(text, "Description: TOYYIE ready-mold squishy catalog, surface logo printing order planner and SKU management tools.",
