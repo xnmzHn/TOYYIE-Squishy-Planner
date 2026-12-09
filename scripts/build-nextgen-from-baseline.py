@@ -341,7 +341,6 @@ def build(source_zip: Path, output_dir: Path) -> Path:
                     ("Toyyie_SQPN_Hero_Facts", "Toyyie_SQPN_NextGen_Hero_Facts"),
                     ("TOYYIE_SQPN_URL", "TOYYIE_SQPN_NEXTGEN_URL"),
                     ("window.TOYYIE_SQPN_CONFIG", "window.TOYYIE_SQPN_NEXTGEN_CONFIG"),
-                    ("toyyie_sqpn_", "toyyie_sqpn_next_"),
                     ("sqpn_success", "toyyie_sqpn_next_success"),
                     ("toyyie_sqpn", "toyyie_sqpn_next"),
                     ("data-toyyie-squishy-catalog", "data-toyyie-squishy-catalog-nextgen"),
