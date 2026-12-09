@@ -266,10 +266,14 @@ def transform_main(text: str) -> str:
 
 def transform_data(text: str) -> str:
     text = need(text, "const VERSION = '2.6.6';", f"const VERSION = '{VERSION}';", "data version")
+    text = need(text, "    private static $frontend_config = null;",
+        "    private static $frontend_config = null;\n    private static $migration_blocked = false;", "migration state flag")
     text = need(text, "public static function activate() { self::seed_defaults(); }",
-        "public static function activate() { Toyyie_SQPN_NextGen_Migration::maybe_migrate(); self::seed_defaults(); }", "data activate migration")
+        "public static function activate() { $state = Toyyie_SQPN_NextGen_Migration::maybe_migrate(); if ( in_array( $state['status'] ?? '', array( 'complete', 'no_legacy_source' ), true ) ) { self::seed_defaults(); } else { self::$migration_blocked = true; } }", "data activate migration")
     text = need(text, "    public static function localize_frontend() {\n",
-        "    public static function localize_frontend() {\n        Toyyie_SQPN_NextGen_Migration::maybe_migrate();\n", "frontend migration before defaults")
+        "    public static function localize_frontend() {\n        $migration_state = Toyyie_SQPN_NextGen_Migration::maybe_migrate();\n        if ( ! in_array( $migration_state['status'] ?? '', array( 'complete', 'no_legacy_source' ), true ) ) { self::$migration_blocked = true; self::$frontend_config = array( 'products' => array(), 'test_mode' => true, 'migration_error' => true ); return; }\n", "frontend migration gate")
+    text = need(text, "    public static function get_products() {\n",
+        "    public static function get_products() {\n        if ( self::$migration_blocked ) { return array(); }\n", "block fake product defaults")
     text = need(text, "'default_moq' => 100,", "'default_moq' => 100,\n            'test_mode' => defined( 'TOYYIE_SQPN_NEXTGEN_TEST_MODE' ) && TOYYIE_SQPN_NEXTGEN_TEST_MODE,", "test mode config")
     return text
 
