@@ -337,11 +337,48 @@ def build(source_zip: Path, output_dir: Path) -> Path:
         t = t.replace("update the existing TOYYIE Squishy Planner plugin", "install TOYYIE Squishy Planner Next as a second plugin; do not overwrite the legacy plugin")
         install.write_text(t, encoding="utf-8")
 
-    readme = root / "readme.txt"
-    if readme.exists():
-        t = readme.read_text(encoding="utf-8")
-        t = t.replace("Stable tag: 2.6.6", f"Stable tag: {VERSION}")
-        readme.write_text(t, encoding="utf-8")
+    # Strip inherited research/install notes from the runtime package; keep only accurate Next R1 docs.
+    for stale in ("SEO-IMPLEMENTATION-NOTES.txt", "SEOPRESS-FINAL-URL-SETUP.txt", "SHIPPING-DATA-SOURCES.md"):
+        candidate = root / stale
+        if candidate.exists(): candidate.unlink()
+    unused_og = root / "assets/images/seo/og-ready-mold-squishy-1200x630.webp"
+    if unused_og.exists(): unused_og.unlink()
+
+    (root / "readme.txt").write_text(
+        "TOYYIE Squishy Planner Next — R1 acceptance build\\n\\n"
+        "=== TOYYIE Squishy Planner Next ===\\n"
+        "Contributors: toyyie\\n"
+        "Requires at least: 6.0\\n"
+        "Requires PHP: 7.4\\n"
+        f"Stable tag: {VERSION}\\n\\n"
+        "Independent second plugin for R1 acceptance. It does not overwrite the legacy TOYYIE Squishy Planner.\\n\\n"
+        "Shortcode: [toyyie_squishy_planner_next]\\n\\n"
+        "R1 includes the two responsive branding hero sections, dynamic Standard/PU 100-piece starting prices, MOQ and packaging facts, and quantity-tier production windows. This acceptance build runs server-side TEST mode: test submissions are stored in a separate TEST inquiry type and upload directory; no customer email, internal sales email or advertising conversion is triggered.\\n\\n"
+        "Legacy settings are copied once into NextGen-prefixed options during activation. Existing legacy options and inquiry records are not changed. Keep the old plugin active until all R1-R4 and final regression tests pass.\\n",
+        encoding="utf-8"
+    )
+    (root / "INSTALLATION.txt").write_text(
+        "TOYYIE Squishy Planner Next — R1 acceptance installation\\n\\n"
+        "1. Back up the WordPress database and wp-content/uploads before testing.\\n"
+        "2. Upload this ZIP as a NEW plugin. Do not use Replace Current with the legacy plugin.\\n"
+        "3. Activate TOYYIE Squishy Planner Next. WordPress should show it as a second plugin entry beside the legacy plugin.\\n"
+        "4. Create a hidden/noindex test page and insert [toyyie_squishy_planner_next]. Do not change the live advertising page yet.\\n"
+        "5. Verify the two hero images, responsive device images, live Standard/PU starting prices, MOQ, packaging facts, production windows, catalog and Steps 1-4.\\n"
+        "6. If you submit a test inquiry, it is stored under the Next R1 TEST inquiry menu and its artwork goes to the NextGen TEST upload folder. No customer or sales email and no conversion event are sent.\\n"
+        "7. Keep the legacy plugin active. Do not switch the live shortcode or delete the old plugin until R1-R4 and P5 are accepted.\\n",
+        encoding="utf-8"
+    )
+
+    build_info = {
+        "plugin": "TOYYIE Squishy Planner Next",
+        "slug": PLUGIN_DIR,
+        "version": VERSION,
+        "shortcode": "toyyie_squishy_planner_next",
+        "source_handoff_sha256": sha256(source_zip.read_bytes()),
+        "test_mode": True,
+        "scope": "R1 only",
+    }
+    (root / "build-info.json").write_text(json.dumps(build_info, indent=2), encoding="utf-8")
 
     manifest = {}
     for p in sorted(root.rglob("*")):
